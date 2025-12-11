@@ -1,9 +1,19 @@
+import { ChangeEvent, FormEvent, useState } from "react";
+import { useSession } from "next-auth/react";
+import { GetServerSideProps } from "next";
 import Head from "next/head";
 import styles from "./styles.module.css";
-import { GetServerSideProps } from "next";
 
 import { db } from "../../services/firebaseConnection";
-import { doc, collection, query, where, getDoc } from "firebase/firestore";
+import {
+  doc,
+  collection,
+  query,
+  where,
+  getDoc,
+  getDocs,
+  addDoc,
+} from "firebase/firestore";
 import Textarea from "@/src/components/Textarea";
 
 interface TaskProps {
@@ -14,13 +24,49 @@ interface TaskProps {
     user: string;
     taskId: string;
   };
+  allComments: CommentProps[];
 }
 
-export default function Task({ item }: TaskProps) {
+interface CommentProps {
+  id: string;
+  comment: string;
+  taskId: string;
+  user: string;
+  name: string;
+}
+
+export default function Task({ item, allComments }: TaskProps) {
+  const { data: session } = useSession();
+
+  const [input, setInput] = useState("");
+  const [comments, setComments] = useState<CommentProps[]>(allComments || []);
+
+  async function handleComment(event: FormEvent) {
+    event.preventDefault();
+
+    if (input === "") return;
+
+    if (!session?.user?.email || !session?.user?.name) return;
+
+    try {
+      const docRef = await addDoc(collection(db, "comments"), {
+        comment: input,
+        created: new Date(),
+        user: session?.user?.email,
+        name: session?.user?.name,
+        taskId: item?.taskId,
+      });
+
+      setInput("");
+    } catch (err) {
+      console.log(err);
+    }
+  }
+
   return (
     <div className={styles.container}>
       <Head>
-        <title>Detalhes da tarefa</title>
+        <title>Tarefa - Detalhes da tarefa</title>
       </Head>
 
       <main className={styles.main}>
@@ -31,12 +77,30 @@ export default function Task({ item }: TaskProps) {
       </main>
 
       <section className={styles.commentsContainer}>
-        <h2>Deixar comentários</h2>
+        <h2>Deixar comentário</h2>
 
-        <form>
-          <Textarea placeholder="Digite seu comentário..." />
-          <button className={styles.button}>Enviar comentário</button>
+        <form onSubmit={handleComment}>
+          <Textarea
+            value={input}
+            onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
+              setInput(event.target.value)
+            }
+            placeholder="Digite seu comentário..."
+          />
+          <button disabled={!session?.user} className={styles.button}>
+            Enviar comentário
+          </button>
         </form>
+      </section>
+
+      <section className={styles.commentsContainer}>
+        <h2>Comentários</h2>
+        {comments.map((item) => (
+          <article key={item.id} className={styles.comment}>
+            <strong>{item.name}</strong>
+            <p>{item.comment}</p>
+          </article>
+        ))}
       </section>
     </div>
   );
@@ -44,8 +108,21 @@ export default function Task({ item }: TaskProps) {
 
 export const getServerSideProps: GetServerSideProps = async ({ params }) => {
   const id = params?.id as string;
-
   const docRef = doc(db, "tarefas", id);
+
+  const q = query(collection(db, "tarefas"), where("id", "==", id));
+  const snapshotComments = await getDocs(q);
+
+  let allComments = [] as CommentProps[];
+  snapshotComments.forEach((doc) => {
+    allComments.push({
+      id: doc.id,
+      comment: doc.data().comment,
+      taskId: doc.data().taskId,
+      user: doc.data().user,
+      name: doc.data().name,
+    });
+  });
 
   const snapshot = await getDoc(docRef);
 
@@ -67,20 +144,20 @@ export const getServerSideProps: GetServerSideProps = async ({ params }) => {
     };
   }
 
-  const milisecond = snapshot.data()?.created.seconds * 1000;
+  const miliseconds = snapshot.data()?.created?.seconds * 1000;
 
   const task = {
-    id: snapshot.id,
     tarefa: snapshot.data()?.tarefa,
-    created: new Date(milisecond).toLocaleDateString(),
-    user: snapshot.data()?.user,
     public: snapshot.data()?.public,
+    created: new Date(miliseconds).toLocaleDateString(),
+    user: snapshot.data()?.user,
+    taskId: id,
   };
 
-  console.log(task);
   return {
     props: {
       item: task,
+      allComments: allComments,
     },
   };
 };
