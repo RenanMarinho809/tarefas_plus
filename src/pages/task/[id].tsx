@@ -11,9 +11,11 @@ import {
   query,
   where,
   getDoc,
-  getDocs,
   addDoc,
+  getDocs,
 } from "firebase/firestore";
+
+import { FaTrash } from "react-icons/fa";
 import Textarea from "@/src/components/Textarea";
 
 interface TaskProps {
@@ -94,10 +96,19 @@ export default function Task({ item, allComments }: TaskProps) {
       </section>
 
       <section className={styles.commentsContainer}>
-        <h2>Comentários</h2>
+        <h2>Todos comentários</h2>
+        {comments.length === 0 && (
+          <span>Nenhum comentário foi encontrado...</span>
+        )}
+
         {comments.map((item) => (
           <article key={item.id} className={styles.comment}>
-            <strong>{item.name}</strong>
+            <div className={styles.headComment}>
+              <label className={styles.commentsLabel}>{item.name}</label>
+              <button className={styles.buttonTrash}>
+                <FaTrash size={18} color="#ea3140" />
+              </button>
+            </div>
             <p>{item.comment}</p>
           </article>
         ))}
@@ -110,17 +121,17 @@ export const getServerSideProps: GetServerSideProps = async ({ params }) => {
   const id = params?.id as string;
   const docRef = doc(db, "tarefas", id);
 
-  const q = query(collection(db, "tarefas"), where("id", "==", id));
+  const q = query(collection(db, "comments"), where("taskId", "==", id));
   const snapshotComments = await getDocs(q);
 
-  let allComments = [] as CommentProps[];
+  let allComments: CommentProps[] = [];
   snapshotComments.forEach((doc) => {
     allComments.push({
       id: doc.id,
       comment: doc.data().comment,
-      taskId: doc.data().taskId,
       user: doc.data().user,
       name: doc.data().name,
+      taskId: doc.data().taskId,
     });
   });
 

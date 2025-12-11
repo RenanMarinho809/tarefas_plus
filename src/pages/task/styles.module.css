@@ -57,3 +57,10 @@
   cursor: not-allowed;
   background-color: rgba(49, 131, 255, 0.604);
 }
+
+.comment {
+  border: 1px solid #ddd;
+  padding: 14px;
+  border-radius: 4px;
+  margin-bottom: 14px;
+}
