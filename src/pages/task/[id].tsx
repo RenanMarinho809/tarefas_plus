@@ -13,6 +13,7 @@ import {
   getDoc,
   addDoc,
   getDocs,
+  deleteDoc,
 } from "firebase/firestore";
 
 import { FaTrash } from "react-icons/fa";
@@ -59,9 +60,30 @@ export default function Task({ item, allComments }: TaskProps) {
         taskId: item?.taskId,
       });
 
+      const comment = {
+        id: docRef.id,
+        comment: input,
+        user: session?.user?.email,
+        name: session?.user?.name,
+        taskId: item?.taskId,
+      };
+
+      setComments((oldIems) => [...oldIems, comment]);
       setInput("");
     } catch (err) {
       console.log(err);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    try {
+      const docRef = doc(db, "comments", id);
+      await deleteDoc(docRef);
+
+      const commentsFiltered = comments.filter((comment) => comment.id !== id);
+      setComments(commentsFiltered);
+    } catch (error) {
+      console.log(error);
     }
   }
 
@@ -105,9 +127,14 @@ export default function Task({ item, allComments }: TaskProps) {
           <article key={item.id} className={styles.comment}>
             <div className={styles.headComment}>
               <label className={styles.commentsLabel}>{item.name}</label>
-              <button className={styles.buttonTrash}>
-                <FaTrash size={18} color="#ea3140" />
-              </button>
+              {item.user === session?.user?.email && (
+                <button
+                  className={styles.buttonTrash}
+                  onClick={() => handleDelete(item.id)}
+                >
+                  <FaTrash size={18} color="#ea3140" />
+                </button>
+              )}
             </div>
             <p>{item.comment}</p>
           </article>

@@ -64,3 +64,26 @@
   border-radius: 4px;
   margin-bottom: 14px;
 }
+
+.headComment {
+  display: flex;
+  align-items: center;
+}
+
+.commentsLabel {
+  background-color: #ccc;
+  padding: 4px 8px;
+  margin-right: 8px;
+  border-radius: 4px;
+}
+
+.buttonTrash {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.comment {
+  margin-top: 14px;
+  write-space: pre-wrap;
+}
